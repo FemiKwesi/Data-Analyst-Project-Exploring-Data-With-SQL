@@ -1,0 +1,185 @@
+--1---
+---SUMMARY OF ALL PPP APPROVED LENDING
+--NotNOTEe, THERE IS ALSO SERVICING LENDER
+--SELECT * FROM [Portfolio_DB].[dbo].[sba_public_data]
+SELECT 
+COUNT(LoanNumber) AS Loans_Approved, 
+SUM(InitialApprovalAmount) Total_Net_Dollars, 
+AVG(InitialApprovalAmount) Average_Loan_Size,
+(SELECT COUNT(DISTINCT (OriginatingLender)) FROM [Portfolio_DB].[dbo].[sba_public_data])Total_Originating_Lender_Count
+FROM [Portfolio_DB].[dbo].[sba_public_data]
+ORDER BY 3 DESC
+
+
+---SUMMARY OF 2021 PPP APPROVED LENDING
+SELECT 
+COUNT(LoanNumber) AS Loans_Approved, 
+SUM(InitialApprovalAmount) Total_Net_Dollars, 
+AVG(InitialApprovalAmount) Average_Loan_Size,
+(SELECT COUNT(DISTINCT (OriginatingLender)) FROM [Portfolio_DB].[dbo].[sba_public_data] WHERE YEAR (DateApproved) = 2021)Total_Originating_Lender_Count
+FROM [Portfolio_DB].[dbo].[sba_public_data]
+WHERE YEAR (DateApproved) = 2021
+ORDER BY 3 DESC
+
+
+---SUMMARY OF 2020 PPP APPROVED LENDING
+SELECT 
+COUNT(LoanNumber) AS Loans_Approved, 
+SUM(InitialApprovalAmount) Total_Net_Dollars, 
+AVG(InitialApprovalAmount) Average_Loan_Size,
+(SELECT COUNT(DISTINCT (OriginatingLender)) FROM [Portfolio_DB].[dbo].[sba_public_data] WHERE YEAR (DateApproved) = 2020)Total_Originating_Lender_Count
+FROM [Portfolio_DB].[dbo].[sba_public_data]
+WHERE YEAR (DateApproved) = 2020
+ORDER BY 3 DESC
+
+--- OR SUMMARY OF BOTH YEARS PPP APPROVED LENDING
+SELECT 
+YEAR (DateApproved) AS Year_Approved,
+FORMAT(COUNT(LoanNumber) , '#,##0') AS Loans_Approved,  
+FORMAT(SUM(InitialApprovalAmount),'#,##0') AS Total_Net_Dollars,
+FORMAT(AVG(InitialApprovalAmount),'#,##0') AS Average_Loan_Size,
+AVG(InitialApprovalAmount) Average_Loan_Size,
+(SELECT COUNT(DISTINCT (OriginatingLender)) FROM [Portfolio_DB].[dbo].[sba_public_data] WHERE YEAR (DateApproved) = 2021)Total_Originating_Lender_Count
+FROM [Portfolio_DB].[dbo].[sba_public_data]
+WHERE YEAR (DateApproved) = 2021
+GROUP BY YEAR (DateApproved)
+
+
+UNION
+
+SELECT 
+YEAR (DateApproved) AS Year_Approved,
+FORMAT(COUNT(LoanNumber) , '#,##0') AS Loans_Approved,  
+FORMAT(SUM(InitialApprovalAmount),'#,##0') AS Total_Net_Dollars,
+FORMAT(AVG(InitialApprovalAmount),'#,##0') AS Average_Loan_Size,
+AVG(InitialApprovalAmount) Average_Loan_Size,
+(SELECT COUNT(DISTINCT (OriginatingLender)) FROM [Portfolio_DB].[dbo].[sba_public_data] WHERE YEAR (DateApproved) = 2020)Total_Originating_Lender_Count
+FROM [Portfolio_DB].[dbo].[sba_public_data]
+WHERE YEAR (DateApproved) = 2020
+GROUP BY YEAR (DateApproved)
+
+---2---
+---SUMMARY OF 2021 PPP APPROVED LOANS PER ORIGINATING LENDER, LOAN COUNT, TOTAL AMOUNT AND AVERAGE
+--TOP 15 ORIGINATING LENDER FOR 2021 PPP LOANS
+--NOTE DATA IS ORDERED BY Net_Dollars
+SELECT TOP 15 OriginatingLender, 
+FORMAT(COUNT(LoanNumber) , '#,##0') AS Loans_Approved, 
+FORMAT(SUM(InitialApprovalAmount), '#,##0') Net_Dollars,
+FORMAT(AVG(InitialApprovalAmount),'#,##0') Average_Loan_Size,
+SUM(InitialApprovalAmount) AS Net_Dollars2
+FROM [Portfolio_DB].[dbo].[sba_public_data]
+WHERE YEAR(DateApproved) = 2021
+GROUP BY OriginatingLender
+ORDER BY 5 DESC
+
+---SUMMARY OF 2020 PPP APPROVED LOANS PER ORIGINATING LENDER, LOAN COUNT, TOTAL AMOUNT AND AVERAGE
+--TOP 15 ORIGINATING LENDER FOR 2020 PPP LOANS
+--NOTE DATA IS ORDERED BY Net_Dollars
+SELECT TOP 15 OriginatingLender, 
+FORMAT(COUNT(LoanNumber) , '#,##0') AS Loans_Approved, 
+FORMAT(SUM(InitialApprovalAmount), '#,##0') Net_Dollars,
+FORMAT(AVG(InitialApprovalAmount),'#,##0') Average_Loan_Size,
+SUM(InitialApprovalAmount) AS Net_Dollars2
+FROM [Portfolio_DB].[dbo].[sba_public_data]
+WHERE YEAR(DateApproved) = 2020
+GROUP BY OriginatingLender
+ORDER BY 5 DESC
+
+---3----
+---TOP 20 INDUSTRIES THAT RECEIVED THE PPP LOANS 2021
+-- I NEED TO ADD THE NAICS CODES TABLE CREATED TO THE sba_public_data TABLE
+SELECT TOP 20 D.SECTOR_CASE, 
+FORMAT(COUNT(LoanNumber) , '#,##0') AS Loans_Approved, 
+FORMAT(SUM(InitialApprovalAmount), '#,##0') AS Approved_Dollars,
+FORMAT(AVG(InitialApprovalAmount),'#,##0') AS Average_Approved_Loan_Dollars,
+SUM(InitialApprovalAmount) AS Approved_Dollars2
+FROM 
+[Portfolio_DB].[dbo].[sba_public_data] P
+INNER JOIN 
+[Portfolio_DB].[dbo].[SBA_NAICS_SECTOR_CODES_DESCRIPTION] D
+ ON 
+ LEFT (P.NAICSCode,2) = D.LOOKUPCODE_CASE
+WHERE YEAR(DateApproved) = 2021
+GROUP BY D.SECTOR_CASE
+ORDER BY 5 DESC
+
+----PERCENTAGE AMOUNT
+WITH CTE AS(
+SELECT TOP 20 D.SECTOR_CASE AS Sector, 
+FORMAT(COUNT(LoanNumber) , '#,##0') AS Loans_Approved, 
+FORMAT(SUM(InitialApprovalAmount), '#,##0') AS Approved_Dollars,
+FORMAT(AVG(InitialApprovalAmount),'#,##0') AS Average_Approved_Loan_Dollars,
+SUM(InitialApprovalAmount) AS Approved_Dollars2
+FROM 
+[Portfolio_DB].[dbo].[sba_public_data] P
+INNER JOIN 
+[Portfolio_DB].[dbo].[SBA_NAICS_SECTOR_CODES_DESCRIPTION] D
+ ON 
+ LEFT (P.NAICSCode,2) = D.LOOKUPCODE_CASE
+WHERE YEAR(DateApproved) = 2021
+GROUP BY D.SECTOR_CASE
+--ORDER BY 5 DESC
+)
+SELECT 
+Sector,
+Loans_Approved,
+SUM(Approved_Dollars2) OVER (PARTITION BY Sector) Approved_Dollars,
+CAST(1. * Approved_Dollars2 / SUM(Approved_Dollars2) OVER() AS DECIMAL(5,2)) * 100 AS "Percent by Amount",
+Average_Approved_Loan_Dollars
+FROM CTE
+ORDER BY 3 DESC
+
+
+--4--
+-- PPP LOANS FORGIVEN
+SELECT 
+YEAR(DateApproved) Date_Approved,
+FORMAT(COUNT(LoanNumber) , '#,##0') AS Loans_Approved, 
+FORMAT(SUM(CurrentApprovalAmount), '#,##0') AS Current_Approved_Dollars,
+FORMAT(AVG(CurrentApprovalAmount),'#,##0') AS Average_Current_Approved_Loan_Dollars,
+FORMAT(SUM(ForgivenessAmount),'#,##0') AS Forgiveness_Amount,
+SUM(ForgivenessAmount)/SUM(CurrentApprovalAmount) * 100 AS Percentage_Fogiven
+FROM 
+[Portfolio_DB].[dbo].[sba_public_data] P
+GROUP BY DateApproved
+ORDER BY DateApproved DESC
+
+
+--5--
+--NET DOLLARS AND NUMBER OF LOANS BY STATES AND TERRITORY
+SELECT 
+BorrowerState AS STATE, 
+COUNT(LoanNumber) AS Loan_Count, 
+FORMAT(SUM(CurrentApprovalAmount),'#,##0') Net_Dollars
+FROM [Portfolio_DB].[dbo].[sba_public_data] MAIN
+--WHERE CAST(DateApproved AS DATE) < '2021-06-01'
+GROUP BY BorrowerState
+ORDER BY 1 DESC
+
+--6--
+--MONTH WITH THE HIGHEST PPP LOAN APPROVAL
+SELECT DISTINCT
+YEAR(DateApproved) Year_Approved, 
+MONTH(DateApproved) Month_#,
+CASE WHEN MONTH(DateApproved) = 1 THEN 'January'
+WHEN MONTH(DateApproved) = 2 THEN 'February'
+WHEN MONTH(DateApproved) = 3 THEN 'March'
+WHEN MONTH(DateApproved) = 4 THEN 'April'
+WHEN MONTH(DateApproved) = 5 THEN 'May'
+WHEN MONTH(DateApproved) = 6 THEN 'June'
+WHEN MONTH(DateApproved) = 7 THEN 'July'
+WHEN MONTH(DateApproved) = 8 THEN 'August'
+WHEN MONTH(DateApproved) = 9 THEN 'September'
+WHEN MONTH(DateApproved) = 10 THEN 'October'
+WHEN MONTH(DateApproved) = 11 THEN 'November'
+WHEN MONTH(DateApproved) = 12 THEN 'December'
+END AS Month_Approved,
+ProcessingMethod, 
+FORMAT(SUM(CurrentApprovalAmount),'#,##0') Net_Dollars
+FROM [Portfolio_DB].[dbo].[sba_public_data]
+GROUP BY 
+CurrentApprovalAmount,
+YEAR(DateApproved),  
+Month(DateApproved), 
+ProcessingMethod
+ORDER BY 5 DESC
